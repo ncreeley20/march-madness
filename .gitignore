@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.claude/
+
+# Data files
+*.csv
+
+# Trained models
+models/
+
+# OS
+Thumbs.db
+.DS_Store
