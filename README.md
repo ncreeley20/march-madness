@@ -19,6 +19,36 @@ The `kenpom` pipeline is more predictive and recommended for actual bracket use.
 
 ---
 
+## Setup
+
+Data files and trained models are **not included** in the repository. You'll need to download the data and train models locally before running the pipeline.
+
+### 1. Download the data
+
+Create the following directories and populate them with CSV files from Kaggle:
+
+```
+data/
+├── kaggle_data/    ← from Kaggle March Machine Learning Mania (see Data Requirements below)
+└── kenpom_data/    ← from Historic KenPom Data (see Data Requirements below)
+```
+
+### 2. Create the models directory
+
+```bash
+mkdir models
+```
+
+### 3. Train a model
+
+```bash
+python cli.py train --pipeline kenpom --output models/xgb_kenpom.pkl
+```
+
+This trains an XGBoost model on the historical data you downloaded and saves it to `models/`.
+
+---
+
 ## Quickstart (KenPom pipeline)
 
 ```bash
