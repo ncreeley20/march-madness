@@ -192,35 +192,27 @@ def cmd_evaluate(args):
     predictor = XGBoostPredictor()
     predictor.load(args.model)
 
-    # Overall metrics
+    # Overall metrics — for an EV-driven workflow, probability quality matters more
+    # than picking the winner. Targets on tournament holdout data:
+    #   AUC      — ranking quality. 0.72-0.75 is good, >0.78 is suspicious (likely leakage).
+    #   Log loss — tail behavior. 0.50-0.55 decent, 0.42-0.48 strong, <0.40 suspicious.
+    #   Brier    — probability quality (headline metric for EV). 0.19-0.20 decent, 0.17-0.18 strong.
+    #   Accuracy — least useful here; threshold at 0.5 throws away the magnitude.
     metrics = predictor.evaluate(X, y)
     print(f"\nOverall ({len(y)} matchups):")
     print(f"  Accuracy : {metrics['accuracy']:.4f}")
     print(f"  Log loss : {metrics['log_loss']:.4f}")
     print(f"  AUC      : {metrics['auc']:.4f}")
+    print(f"  Brier    : {metrics['brier_score']:.4f}")
 
-    # Per-round breakdown
-    ROUND_NAMES = {1: "Round 1", 2: "Round 2", 3: "Sweet 16", 4: "Elite 8", 5: "Final Four", 6: "Championship"}
-    print(f"\nPer-round accuracy:")
-    round_accuracies = {}
-    for round_, name in ROUND_NAMES.items():
-        mask = season_df["round"] == round_
-        if not mask.any():
-            continue
-        round_metrics = predictor.evaluate(X[mask], y[mask])
-        n = mask.sum()
-        round_accuracies[round_] = round_metrics["accuracy"]
-        print(f"  {name:<14}  accuracy={round_metrics['accuracy']:.4f}  ({n} matchups)")
-
-    # Weighting suggestion: if late rounds are meaningfully weaker than early rounds,
-    # sample weights might help shift the model's focus toward high-value games
-    if len(round_accuracies) >= 3:
-        early = round_accuracies.get(1, round_accuracies[min(round_accuracies)])
-        late  = round_accuracies[max(round_accuracies)]
-        spread = early - late
-        if spread > 0.10:
-            print(f"\n  Note: early-round accuracy is {spread:.2f} higher than late-round.")
-            print(f"  Consider training with round-based sample weights to improve high-value game predictions.")
+    # Calibration table — when the model says X%, do X% actually win?
+    # Gap is (actual - predicted): positive means model is underconfident,
+    # negative means overconfident. Big gaps in high bins distort EV picks most.
+    print(f"\nCalibration:")
+    print(f"  {'bin':<12}{'n':>6}{'predicted':>12}{'actual':>10}{'gap':>8}")
+    for row in metrics["calibration"]:
+        gap = row["actual"] - row["predicted"]
+        print(f"  {row['bin']:<12}{row['n']:>6}{row['predicted']:>12.3f}{row['actual']:>10.3f}{gap:>+8.3f}")
 
     # XGBoost internal feature importance
     print(f"\nFeature importance (XGBoost internal, sorted by gain):")

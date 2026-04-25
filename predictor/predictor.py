@@ -6,9 +6,10 @@ The BasePredictor interface allows swapping in alternative models.
 """
 
 import pickle
+import numpy as np
 import pandas as pd
 import xgboost as xgb
-from sklearn.metrics import accuracy_score, log_loss, roc_auc_score
+from sklearn.metrics import accuracy_score, log_loss, roc_auc_score, brier_score_loss
 from sklearn.inspection import permutation_importance as sklearn_permutation_importance
 
 
@@ -87,21 +88,48 @@ class XGBoostPredictor(BasePredictor):
         """Return probability that team_a wins (value between 0 and 1)."""
         return float(self.model.predict_proba(X)[0][1])
 
-    def evaluate(self, X: pd.DataFrame, y: pd.Series) -> dict:
+    def evaluate(self, X: pd.DataFrame, y: pd.Series, n_bins: int = 10) -> dict:
         """
         Evaluate the model on the given data.
 
         Returns a dict with:
-            accuracy  — fraction of matchups predicted correctly
-            log_loss  — cross-entropy loss (lower is better)
-            auc       — ROC AUC (1.0 = perfect, 0.5 = random)
+            accuracy     — fraction of matchups predicted correctly
+            log_loss     — cross-entropy loss (lower is better)
+            auc          — ROC AUC (1.0 = perfect, 0.5 = random)
+            brier_score  — mean squared error of probabilities (lower is better)
+            calibration  — list of per-bin dicts: {bin, n, predicted, actual}
+                           grouping predictions by predicted probability so you can
+                           see whether "70%" predictions actually win 70% of the time.
+                           Empty bins are dropped.
         """
         probs = self.model.predict_proba(X)[:, 1]
         preds = (probs >= 0.5).astype(int)
+        y_arr = np.asarray(y)
+
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+        calibration = []
+        for i in range(n_bins):
+            lo, hi = edges[i], edges[i + 1]
+            if i == n_bins - 1:
+                mask = (probs >= lo) & (probs <= hi)
+            else:
+                mask = (probs >= lo) & (probs < hi)
+            n = int(mask.sum())
+            if n == 0:
+                continue
+            calibration.append({
+                "bin":       f"{lo:.2f}-{hi:.2f}",
+                "n":         n,
+                "predicted": float(probs[mask].mean()),
+                "actual":    float(y_arr[mask].mean()),
+            })
+
         return {
-            "accuracy": accuracy_score(y, preds),
-            "log_loss": log_loss(y, probs),
-            "auc":      roc_auc_score(y, probs),
+            "accuracy":    accuracy_score(y, preds),
+            "log_loss":    log_loss(y, probs),
+            "auc":         roc_auc_score(y, probs),
+            "brier_score": brier_score_loss(y, probs),
+            "calibration": calibration,
         }
 
     def feature_importance(self) -> pd.DataFrame:
