@@ -73,7 +73,7 @@ class KenpomFeatureBuilder(BaseFeatureBuilder):
             "experience_diff":  df["experience_a"]  - df["experience_b"],
         })
         y = df["label"]
-        return X, y
+        return X[self.FEATURES], y
 
     def build_matchup(
         self,
@@ -89,7 +89,7 @@ class KenpomFeatureBuilder(BaseFeatureBuilder):
         idx = field.set_index("team_id")
         a = idx.loc[team_a_id]
         b = idx.loc[team_b_id]
-        return pd.DataFrame([{
+        row = pd.DataFrame([{
             "round":            round_,
             "adj_o_diff":       a["adj_o"]       - b["adj_o"],
             "adj_d_diff":       a["adj_d"]       - b["adj_d"],
@@ -97,6 +97,7 @@ class KenpomFeatureBuilder(BaseFeatureBuilder):
             "tempo_diff":       a["tempo"]       - b["tempo"],
             "experience_diff":  a["experience"]  - b["experience"],
         }])
+        return row[self.FEATURES]
 
 
 class BasicFeatureBuilder(BaseFeatureBuilder):
@@ -123,7 +124,7 @@ class BasicFeatureBuilder(BaseFeatureBuilder):
             "kenpom_diff": df["kenpom_a"] - df["kenpom_b"],
         })
         y = df["label"]
-        return X, y
+        return X[self.FEATURES], y
 
     def build_matchup(
         self,
@@ -138,8 +139,9 @@ class BasicFeatureBuilder(BaseFeatureBuilder):
         kenpom_a  = int(idx.loc[team_a_id, "kenpom_rank"])
         seed_b    = int(idx.loc[team_b_id, "seed"])
         kenpom_b  = int(idx.loc[team_b_id, "kenpom_rank"])
-        return pd.DataFrame([{
+        row = pd.DataFrame([{
             "round": round_,
             "seed_diff": seed_a - seed_b,
             "kenpom_diff": kenpom_a - kenpom_b,
         }])
+        return row[self.FEATURES]
