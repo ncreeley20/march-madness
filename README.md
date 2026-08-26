@@ -1,5 +1,10 @@
 # March Madness Predictor
 
+![Python](https://img.shields.io/badge/Python-3.12.5-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-Data%20Analysis-150458?style=for-the-badge&logo=pandas&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-Numerical%20Computing-013243?style=for-the-badge&logo=numpy&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-Machine%20Learning-FF6600?style=for-the-badge&logo=xgboost&logoColor=white)
+
 A CLI-driven March Madness bracket simulator and predictor using XGBoost, built around ~20 years of NCAA Men's Basketball tournament data.
 
 For a full explanation of how the pipeline works internally, see [ARCHITECTURE.md](ARCHITECTURE.md).
